@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+_ROOT="$(dirname -- "$(dirname -- "$(readlink -f -- "$0")")")"
+source "$_ROOT/env.sh"
+exec "$_ROOT/.venv/bin/python" -m camou_plus.cli "$@"

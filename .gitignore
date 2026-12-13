@@ -1,0 +1,12 @@
+.venv/
+.cache/
+.config/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.env
+*.sqlite*
+out/
