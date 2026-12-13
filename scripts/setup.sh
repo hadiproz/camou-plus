@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 _ROOT="$(dirname -- "$(dirname -- "$(readlink -f -- "$0")")")"
-PYTHON_BIN="${CAMOU_PYTHON:-/home/hadiproz/miniconda3/bin/python3}"
-if ! command -v "$PYTHON_BIN" >/dev/null; then
-    PYTHON_BIN=python3
+if [[ -n ${CAMOU_PYTHON:-} ]]; then
+    PYTHON_BIN="$CAMOU_PYTHON"
+else
+    PYTHON_BIN=""
+    for candidate in python3.14 python3.13 python3.12 python3.11 python3; do
+        if command -v "$candidate" >/dev/null 2>&1; then
+            PYTHON_BIN="$candidate"
+            break
+        fi
+    done
+    if [[ -z $PYTHON_BIN ]]; then
+        echo "Error: Python 3.11-3.14 not found in PATH (set CAMOU_PYTHON to specify)." >&2
+        exit 1
+    fi
 fi
 PYTHON_BIN="$(command -v "$PYTHON_BIN")"
 source "$_ROOT/env.sh"
