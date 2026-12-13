@@ -13,6 +13,11 @@ _MODULES = {
     ".extractor": ("extract_data", "async_extract_data", "extract_table", "async_extract_table"),
     ".searcher": ("search_and_scrape", "async_search_and_scrape"),
     ".frontier": ("SqliteFrontier",),
+    ".agentic": ("RefEntry", "SnapshotResult", "take_snapshot", "async_take_snapshot", "resolve_ref",
+                 "HealingStore", "click_with_healing", "async_click_with_healing", "fill_with_healing",
+                 "async_fill_with_healing", "capture_annotated_screenshot", "async_capture_annotated_screenshot",
+                 "CamouSession", "AsyncCamouSession", "DaemonClient", "start_session_daemon", "list_sessions",
+                 "stop_session", "stop_all_sessions"),
     ".utils.bot_block": ("detect_bot_block",),
     ".utils.html_to_markdown": ("redact_pii", "extract_highlights"),
 }

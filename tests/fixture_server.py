@@ -34,6 +34,15 @@ PAGES = {
     "/page-b": "<title>Page B</title><main><h1>Page B</h1><p>Beta page</p><a href='/page-c'>To C</a></main>",
     "/page-c": "<title>Page C</title><main><h1>Page C</h1><p>Gamma page</p></main>",
     "/nav-link": "<title>Nav Target</title><main>nav target</main>",
+    "/controls": """<!doctype html><title>Controls</title><main>
+        <button id="first">Choose</button><section><button id="second">Choose</button></section>
+        <input id="field" class="old" aria-label="Customer: Name"><input id="empty">
+        <input id="check" type="checkbox" disabled checked aria-label="Approved">
+        <button id="save" class="old" aria-expanded="true">Save</button>
+        <select id="list" aria-label="Color"><option value="red">Red</option><option value="blue">Blue</option></select>
+        <a href="/page-a">Page A</a>
+        <div style="height:2600px"></div><button id="bottom">Bottom</button>
+        </main>""",
     "/priority": """<main><a href="/page-a">Overview</a><a href="/page-b">Orchid handbook</a>
         <a href="/page-a#top">Overview again</a></main>""",
     "/form": """<title>Form Page</title><main><h1>Form</h1><input name="custname" id="custname">
