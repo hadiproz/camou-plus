@@ -54,7 +54,7 @@ camou read https://example.org --full
 
 - **Global flags:** `--session <name>` (default `default`), `--json`, `--state <path>`, `--headed`, `--os <windows|macos|linux>`, `--proxy <url>`, `--geoip`, `--humanize`, `--idle-timeout <sec>`
 - **Lifecycle:** `open <url>`, `close [--all]`, `sessions`, `tabs [list|new [url]|switch <idx>|close [idx]]`, `doctor`
-- **Observe:** `snapshot [--scope CSS] [--interactive]`, `read [url] [--query Q] [--sanitize mark|strip|off] [--redact-pii] [--formats ...] [--full]`, `shot [-o PATH] [--annotate] [--full-page] [--ref @eN | --selector CSS]`, `recon [--limit N]`
+- **Observe:** `snapshot [--scope CSS] [--interactive] [--timeout MS]`, `read [url] [--query Q] [--sanitize mark|strip|off] [--redact-pii] [--strip-data-uri] [--formats ...] [--full]`, `shot [-o PATH] [--annotate] [--full-page] [--ref @eN | --selector CSS]`, `recon [--limit N]`
 - **Act:** `click <target> [--no-heal]`, `fill <target> <text> [--no-heal]`, `press <target> <key>`, `select <target> <value>`, `scroll [down|up] [--amount N]`, `wait [--ms N] [--selector CSS] [--text STR] [--text-gone STR] [--url PAT] [--timeout MS]`, `eval <js> [--main-world]`, `act <json|@file|->`
 - **State:** `state save <path>`
 

@@ -52,6 +52,8 @@ def test_one_shot_reads(origin, tmp_path, monkeypatch):
     assert doc["links"] == [] and "html" not in doc
     hidden = report(*args, origin + "/inject", "--sanitize", "strip")["data"]["markdown"]
     assert "CSS hidden" not in hidden and "Genuine" in hidden
+    stripped = report(*args, origin + "/data-img", "--strip-data-uri")["data"]["markdown"]
+    assert "Inline graphic" in stripped and "data:image/" not in stripped
     long_url = origin + "/long"
     preview, path = invoke(*args, long_url).stdout.split("\nFull output saved: ")
     saved = Path(path.strip())
@@ -86,6 +88,9 @@ def test_session_workflow(origin, tmp_path, monkeypatch):
         assert base.with_suffix(".json").is_file()
         snap = run("snapshot", "--scope", "main", "--interactive")
         assert snap["refs"]["@e1"]["role"] == "textbox"
+        t0 = time.monotonic()
+        run("snapshot", "--scope", "#does-not-exist", "--timeout", "300", code=1)
+        assert time.monotonic() - t0 < 5.0
         assert run("tabs", "new", origin + "/log")["index"] == 1
         assert [tab["active"] for tab in run("tabs", "list")] == [False, True]
         assert run("tabs", "switch", "0")["url"] == url

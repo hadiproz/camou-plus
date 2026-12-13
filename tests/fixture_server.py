@@ -120,6 +120,9 @@ class _Handler(BaseHTTPRequestHandler):
                 <label>Child Input <input id="child-in" type="text"></label>
                 <button id="child-btn" onclick="document.getElementById('child-out').textContent='frame-clicked'">Child Submit</button>
                 <div id="child-out"></div></body>""")
+        elif path == "/data-img":
+            self._send(200, """<title>Data Image</title><main><p>Inline graphic</p>
+                <img alt="dot" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="></main>""")
         elif path in ("/img/a.png", "/favicon.ico", "/img/og.png"):
             self._send(200, PNG, "image/png")
         elif path in PAGES:

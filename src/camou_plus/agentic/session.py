@@ -230,8 +230,8 @@ class CamouSession(_Session):
         self.page.goto(url, wait_until=wait_until, timeout=timeout)
         return self.page.url
 
-    def snapshot(self, scope="body", interactive_only=False) -> SnapshotResult:
-        self._tab.snapshot = take_snapshot(self.page, scope, interactive_only)
+    def snapshot(self, scope="body", interactive_only=False, timeout: int | None = None) -> SnapshotResult:
+        self._tab.snapshot = take_snapshot(self.page, scope, interactive_only, timeout=timeout)
         return self._tab.snapshot
 
     def click(self, target, heal=True, hint=None):
@@ -377,8 +377,8 @@ class AsyncCamouSession(_Session):
         await self.page.goto(url, wait_until=wait_until, timeout=timeout)
         return self.page.url
 
-    async def snapshot(self, scope="body", interactive_only=False) -> SnapshotResult:
-        self._tab.snapshot = await async_take_snapshot(self.page, scope, interactive_only)
+    async def snapshot(self, scope="body", interactive_only=False, timeout: int | None = None) -> SnapshotResult:
+        self._tab.snapshot = await async_take_snapshot(self.page, scope, interactive_only, timeout=timeout)
         return self._tab.snapshot
 
     async def click(self, target, heal=True, hint=None):

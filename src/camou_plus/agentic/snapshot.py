@@ -105,15 +105,22 @@ def _parse(
     return SnapshotResult(url, title, "\n".join(lines), refs, time.time(), scope)
 
 
-def take_snapshot(page: Any, scope: str = "body", interactive_only: bool = False) -> SnapshotResult:
-    raw = page.locator(scope).aria_snapshot()
+def take_snapshot(
+    page: Any,
+    scope: str = "body",
+    interactive_only: bool = False,
+    timeout: int | None = None,
+) -> SnapshotResult:
+    kwargs = {"timeout": timeout} if timeout is not None else {}
+    raw = page.locator(scope).aria_snapshot(**kwargs)
     child_frames: list[tuple[int, str, str, str]] = []
     if scope == "body":
+        child_timeout = min(timeout, 2000) if timeout is not None else 2000
         for idx, frame in enumerate(getattr(page, "frames", [])):
             if idx == 0 or frame.is_detached():
                 continue
             try:
-                child_raw = frame.locator("body").aria_snapshot(timeout=2000)
+                child_raw = frame.locator("body").aria_snapshot(timeout=child_timeout)
             except Exception:
                 continue
             if child_raw and child_raw.strip():
@@ -121,15 +128,22 @@ def take_snapshot(page: Any, scope: str = "body", interactive_only: bool = False
     return _parse(raw, page.url, page.title(), scope, interactive_only, child_frames)
 
 
-async def async_take_snapshot(page: Any, scope: str = "body", interactive_only: bool = False) -> SnapshotResult:
-    raw = await page.locator(scope).aria_snapshot()
+async def async_take_snapshot(
+    page: Any,
+    scope: str = "body",
+    interactive_only: bool = False,
+    timeout: int | None = None,
+) -> SnapshotResult:
+    kwargs = {"timeout": timeout} if timeout is not None else {}
+    raw = await page.locator(scope).aria_snapshot(**kwargs)
     child_frames: list[tuple[int, str, str, str]] = []
     if scope == "body":
+        child_timeout = min(timeout, 2000) if timeout is not None else 2000
         for idx, frame in enumerate(getattr(page, "frames", [])):
             if idx == 0 or frame.is_detached():
                 continue
             try:
-                child_raw = await frame.locator("body").aria_snapshot(timeout=2000)
+                child_raw = await frame.locator("body").aria_snapshot(timeout=child_timeout)
             except Exception:
                 continue
             if child_raw and child_raw.strip():
