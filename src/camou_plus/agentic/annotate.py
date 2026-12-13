@@ -8,13 +8,14 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
+from ..paths import get_paths
 from .snapshot import SnapshotResult, resolve_ref
 
 _COLORS = ("#004CCA", "#AC2154", "#006854", "#7730B8")
 
 
 def save_png(png: bytes, output_path: str | Path | None, boxes=(), offset=(0, 0)) -> dict:
-    path = Path(output_path or f"/tmp/camou/runs/shot-{time.time_ns()}.png")
+    path = Path(output_path) if output_path else get_paths()["run_dir"] / f"shot-{time.time_ns()}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     count = 0
     with Image.open(BytesIO(png)) as image:

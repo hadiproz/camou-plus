@@ -19,7 +19,8 @@ from .session import CamouSession
 
 _ROOT = Path("/tmp/camou/sessions")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
-_METHODS = {"click", "fill", "press", "select", "hover", "scroll", "wait", "eval", "read", "shot", "save_state"}
+_METHODS = {"click", "fill", "press", "select", "hover", "scroll", "wait", "eval", "read", "shot", "save_state", "act"}
+_TABS = {"tabs_list": "list_tabs", "tabs_new": "new_tab", "tabs_switch": "switch_tab", "tabs_close": "close_tab"}
 _CHILDREN: dict[str, subprocess.Popen] = {}
 
 
@@ -117,9 +118,14 @@ def _dispatch(session, method, params):
         return {"url": session.goto(**params)}
     if method == "snapshot":
         return asdict(session.snapshot(**params))
+    if method in _TABS:
+        return getattr(session, _TABS[method])(**params)
+    if method == "read" and "url" in params:
+        session.goto(params.pop("url"))
     if method == "recon":
         log = session.network_log(**params)
-        return {"network_log": log, "links": session.read(formats=["links"])["links"],
+        return {"network": log, "network_log": log, "console": session.console_log(**params),
+                "links": session.read(formats=["links"])["links"],
                 "endpoints": list(dict.fromkeys(item["url"] for item in log))}
     if method in _METHODS:
         return getattr(session, method)(**params)

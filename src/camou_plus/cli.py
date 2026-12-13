@@ -1,16 +1,17 @@
-"""Command-line health checks for the local Camoucat installation."""
+"""Command-line interface for one-shot captures and named browser sessions."""
 
-import argparse
 import json
 import os
 import platform
 import sys
+import time
 import warnings
 from contextlib import redirect_stdout
 from importlib.metadata import version
 from pathlib import Path
 
 from . import __version__, get_paths
+from ._cli_args import UsageError, parse
 
 
 def check_browser(data: dict) -> None:
@@ -73,26 +74,141 @@ def doctor() -> dict:
     }
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="camou")
-    parser.add_argument("--version", action="version", version=f"camou {__version__}")
-    commands = parser.add_subparsers(required=True)
-    health = commands.add_parser("doctor", help="Check storage and launch Camoucat")
-    health.add_argument("--json", action="store_true", help="Emit a JSON report")
-    args = parser.parse_args()
+def _execute(command, params):
+    if command == "version":
+        return __version__
 
-    report = doctor()
-    if args.json:
+    from .agentic.daemon import (DaemonClient, list_sessions, start_session_daemon,
+                                 stop_all_sessions, stop_session)
+
+    name = params.pop("session", "default")
+    idle = params.pop("idle_timeout", None)
+    state = params.pop("state", None)
+    launch = {key: params.pop(key) for key in ("os", "proxy", "geoip", "humanize") if key in params}
+    launch["headless"] = not params.pop("headed", False)
+    if command == "sessions":
+        return list_sessions()
+    if command == "close":
+        return stop_all_sessions() if params["all"] else stop_session(name)
+
+    client = DaemonClient(name)
+    active = any(item["name"] == name for item in list_sessions())
+    if command in {"open", "tabs"} and params.get("url") is not None:
+        from .utils.url_filter import valid_url
+        if not valid_url(params["url"]) and not params["url"].startswith(("about:", "data:", "file:")):
+            raise UsageError(f"Invalid URL: {params['url']}")
+    if command == "read":
+        url = params.pop("url")
+        if url is not None:
+            from .utils.url_filter import valid_url
+            if not valid_url(url):
+                raise UsageError(f"Invalid URL: {url}")
+            if not active:
+                from . import Camoucat, scrape_url
+                with Camoucat(**launch) as browser:
+                    return scrape_url(url, browser=browser, storage_state=state, **params)
+            params["url"] = url
+    if not active:
+        if command != "open":
+            raise RuntimeError(f"No active session named {name!r}. Start one with camou open <url>.")
+        client = start_session_daemon(name, idle_timeout=idle, storage_state=state,
+                                      main_world_eval=True, **launch)
+        try:
+            return client.call("open", **params)
+        except Exception:
+            client.close()
+            raise
+
+    if command == "tabs":
+        command = "tabs_" + (params.pop("tab_command") or "list")
+    elif command == "state":
+        command = "save_state"
+    elif command == "eval" and params.pop("main_world"):
+        params["script"] = "mw:" + params["script"]
+    elif command == "wait":
+        budget = params["timeout"] + (params["milliseconds"] or 0)
+        client.timeout = budget / 1000 + 30 if params["timeout"] else None
+    elif command == "act":
+        # Each action has its own timeout. A whole batch can outlive the default RPC timeout.
+        client.timeout = None
+    return client.call(command, **params)
+
+
+def _human(report, full):
+    command, data = report["command"], report["data"]
+    if command == "version":
+        print(f"camou {data}")
+    elif command == "doctor":
+        for key, value in data.items():
+            print(f"{key}: {value}")
+        print("Doctor passed" if report["ok"] else "Doctor failed")
+    elif command == "snapshot":
+        print(data["tree"])
+    elif command == "read" and ("markdown" in data or "text" in data):
+        content = data.get("markdown", data.get("text"))
+        if len(content) > 10_000 and not full:
+            path = get_paths()["run_dir"] / f"{time.time_ns()}-read.md"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+            print(content[:10_000])
+            print(f"Full output saved: {path}")
+        else:
+            print(content)
+    elif command == "shot":
+        print(data["path"])
+    elif isinstance(data, str):
+        print(data)
+    elif data is not None:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def main() -> int:
+    # Browser drivers create temporary profiles and artifacts in the system temp directory.
+    temp = Path("/tmp/camou")
+    temp.mkdir(mode=0o700, exist_ok=True)
+    if temp not in Path(os.getenv("TMPDIR", "/tmp")).resolve().parents:
+        os.environ["TMPDIR"] = str(temp)
+    argv = sys.argv[1:]
+    machine = "--json" in argv
+    command = next((arg for arg in argv if not arg.startswith("-")), "camou")
+    report = dict(ok=False, command=command, version=__version__, data=None, errors=[], warnings=[])
+    code = 0
+    try:
+        args = vars(parse(argv))
+        command = report["command"] = args.pop("command")
+        machine = args.pop("json", False)
+        args.pop("version")
+        full = args.pop("full", False)
+        if command == "doctor":
+            report = doctor()
+            code = 0 if report["ok"] else 1
+        else:
+            with redirect_stdout(sys.stderr), warnings.catch_warnings(record=True) as notices:
+                data = report["data"] = _execute(command, args)
+            report["warnings"] = [str(item.message) for item in notices]
+            if command == "read" and data["metadata"].get("botBlock", {}).get("blocked"):
+                report["warnings"].append("Bot block detected. Page content may be incomplete.")
+                code = 3
+            if command == "act" and "error" in data:
+                report["errors"].append(data["error"])
+                code = 3 if data["completed"] else 1
+            report["ok"] = code == 0
+        if not machine:
+            _human(report, full)
+    except Exception as exc:
+        code = 2 if isinstance(exc, UsageError) else 1
+        if isinstance(exc, UsageError) and exc.command:
+            report["command"] = exc.command
+        report["ok"] = False
+        report["errors"].append(str(exc))
+    if machine:
         print(json.dumps(report))
     else:
-        for key, value in report["data"].items():
-            print(f"{key}: {value}")
         for message in report["warnings"]:
             print(f"Warning: {message}", file=sys.stderr)
         for message in report["errors"]:
             print(f"Error: {message}", file=sys.stderr)
-        print("Doctor passed" if report["ok"] else "Doctor failed")
-    return 0 if report["ok"] else 1
+    return code
 
 
 if __name__ == "__main__":

@@ -33,3 +33,28 @@ pytest -v tests/test_phase1_smoke.py
 
 `get_paths()` returns the project root, cache, config, and run directory.
 Set `CAMOU_RUN_DIR` to override `/tmp/camou/runs`.
+
+## Reading and interacting with pages
+
+`bin/camou read URL` captures a page and exits. If the named session is already
+open, it navigates that session instead. Omit the URL to read its active tab.
+Human output previews the first 10,000 characters and saves longer Markdown in
+the run directory. Use `--full` for complete output or `--json` for a structured
+report. Exit codes are 0 for success, 1 for a runtime error, 2 for invalid usage,
+and 3 for a partial batch or a blocked read.
+
+```bash
+bin/camou --session demo open https://example.org
+bin/camou --session demo snapshot --interactive
+bin/camou --session demo shot --ref @e1
+bin/camou --session demo tabs new
+bin/camou --session demo tabs switch 0
+bin/camou --session demo act '[{"type":"wait","text":"Example"},{"type":"read"}]' --json
+bin/camou --session demo close
+```
+
+Tab indices start at zero. Closing the last tab opens a blank tab. Snapshot
+references belong to their tab and expire on navigation. `act` accepts an array
+of action objects, `@file` or `-` for stdin. Each object specifies a `type` and
+the arguments for that session method. A failure stops the batch and reports
+the zero-based `step_index` alongside completed steps.

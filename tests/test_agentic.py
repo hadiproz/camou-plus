@@ -37,7 +37,7 @@ def session(tmp_path):
         yield current
 
 
-def test_snapshot_and_external_png_without_dom_mutations(origin, session):
+def test_snapshot_and_external_png_without_dom_mutations(origin, session, tmp_path):
     session.goto(origin + "/controls")
     session.eval(AUDIT)
     snapshot = session.snapshot()
@@ -64,6 +64,8 @@ def test_snapshot_and_external_png_without_dom_mutations(origin, session):
             image.verify()
     finally:
         path.unlink()
+    session.shot(tmp_path / "ref.png", ref="@e1")
+    session.shot(tmp_path / "selector.png", selector="#field")
     assert session.eval("changes") == []
     assert session.page.locator("[data-camoufox-idx], [data-camou-ref]").count() == 0
 
@@ -194,6 +196,15 @@ async def test_async_session(origin, tmp_path):
         assert await s.page.locator("#new-field").input_value() == "After"
         s.page.set_default_timeout(30000)
         assert (await s.shot(tmp_path / "async.png", annotate=True))["refs_drawn"] > 0
+        await s.new_tab(origin + "/log")
+        await s.wait(text="Event fixture", text_gone="Choose", url="*/log", timeout=3000)
+        assert [tab["active"] for tab in await s.list_tabs()] == [False, True]
+        assert any(event["text"] == "Second tab ready" for event in await s.console_log())
+        await s.switch_tab(0)
+        await s.close_tab(1)
+        await s.wait(url="controls")
+        assert (await s.shot(tmp_path / "async-ref.png", ref="@e1"))["width"] > 0
+        assert (await s.read())["metadata"]["statusCode"] == 200
         await s.goto(origin + "/inject")
         doc = await s.read(sanitize_for_ai=True)
         assert "CSS hidden" not in doc["markdown"] and not doc["metadata"]["botBlock"]["blocked"]

@@ -132,7 +132,7 @@ def scrape_url(url: str, **kwargs: Any) -> Document:
     opts = _options(url, kwargs)
 
     def capture() -> Document:
-        page = browser.new_page()
+        page = browser.new_page(storage_state=opts["storage_state"]) if opts.get("storage_state") else browser.new_page()
         try:
             page.set_default_timeout(opts["timeout"])
             if opts["headers"]:

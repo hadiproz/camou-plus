@@ -48,7 +48,10 @@ PAGES = {
     "/form": """<title>Form Page</title><main><h1>Form</h1><input name="custname" id="custname">
         <select id="sel"><option value="a">Aye</option><option value="b">Bee</option></select>
         <button id="btn" onclick="document.getElementById('out').textContent='clicked'">Go</button>
-        <div id="out">idle</div></main>""",
+        <div id="out">idle</div></main><script>console.log('Form ready')</script>""",
+    "/log": """<title>Events</title><main>Event fixture</main>
+        <script>console.info('Second tab ready'); throw new Error('Fixture page error')</script>""",
+    "/long": "<main><p>" + "Long fixture paragraph. " * 600 + "End of fixture.</p></main>",
     "/it's-quoted": "<title>Quoted Path</title><main><h1>Quoted Heading</h1></main>",
     "/contact": """<main><p>Contact help@example.org or call (212) 555-0198 to ask about the orchid handbook.</p>
         <p>Unrelated information about other books.</p></main>""",
