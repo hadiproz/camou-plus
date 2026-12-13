@@ -111,6 +111,15 @@ class _Handler(BaseHTTPRequestHandler):
         elif path == "/fixture.js":
             self._send(200, "document.title = '" + ("forwarded" if "X-Fixture" in self.headers else "clean")
                        + "';", "application/javascript")
+        elif path == "/iframe-host":
+            self._send(200, """<title>Iframe Host</title><main><h1>Host Heading</h1>
+                <button id="outer-btn">Outer Action</button>
+                <iframe name="child-frame" src="/iframe-child" width="400" height="200"></iframe></main>""")
+        elif path == "/iframe-child":
+            self._send(200, """<title>Iframe Child</title><body><p>Inside child iframe</p>
+                <label>Child Input <input id="child-in" type="text"></label>
+                <button id="child-btn" onclick="document.getElementById('child-out').textContent='frame-clicked'">Child Submit</button>
+                <div id="child-out"></div></body>""")
         elif path in ("/img/a.png", "/favicon.ico", "/img/og.png"):
             self._send(200, PNG, "image/png")
         elif path in PAGES:

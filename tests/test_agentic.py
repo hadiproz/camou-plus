@@ -11,8 +11,9 @@ from PIL import Image
 from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from camou_plus import (
-    AsyncCamouSession, CamouSession, DaemonClient, HealingStore, click_with_healing,
-    fill_with_healing, list_sessions, resolve_ref, start_session_daemon, stop_session,
+    AsyncCamouSession, CamouSession, DaemonClient, HealingStore, capture_annotated_screenshot,
+    click_with_healing, fill_with_healing, list_sessions, resolve_ref, start_session_daemon,
+    stop_session, take_snapshot,
 )
 
 AUDIT = """() => {
@@ -258,3 +259,32 @@ def test_daemon_idle_shutdown_and_stale_pruning():
     assert not client.socket_path.exists() and not client.metadata_path.exists()
     with pytest.raises(ValueError, match="Invalid session name"):
         DaemonClient("../bad")
+
+
+def test_iframe_snapshot_and_refs(browser, origin, tmp_path):
+    page = browser.new_page()
+    try:
+        page.goto(origin + "/iframe-host", wait_until="load")
+        child = next(f for f in page.frames[1:] if "/iframe-child" in f.url)
+        child.wait_for_selector("#child-btn")
+        # Install MutationObserver inside the child iframe to verify zero DOM mutation
+        child.evaluate("""() => {
+            window.__muts = 0;
+            new MutationObserver(rs => { window.__muts += rs.length; })
+              .observe(document.documentElement, {attributes: true, childList: true, subtree: true});
+        }""")
+        snap = take_snapshot(page)
+        assert "Inside child iframe" in snap.tree
+        assert "iframe [frame=1" in snap.tree
+        child_input = next(r for r, e in snap.refs.items() if e.frame_index == 1 and e.role == "textbox")
+        child_btn = next(r for r, e in snap.refs.items() if e.frame_index == 1 and e.role == "button" and e.name == "Child Submit")
+        assert child.evaluate("() => window.__muts") == 0
+        shot = capture_annotated_screenshot(page, snap, tmp_path / "iframe-annotated.png")
+        assert shot["refs_drawn"] >= 3
+        assert child.evaluate("() => window.__muts") == 0
+        resolve_ref(page, snap, child_input).fill("hello-frame")
+        resolve_ref(page, snap, child_btn).click()
+        assert child.locator("#child-in").input_value() == "hello-frame"
+        assert child.locator("#child-out").text_content() == "frame-clicked"
+    finally:
+        page.close()

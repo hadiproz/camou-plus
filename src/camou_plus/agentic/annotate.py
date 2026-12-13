@@ -52,8 +52,8 @@ def capture_annotated_screenshot(page: Any, snapshot: SnapshotResult, output_pat
     for ref in snapshot.refs:
         try:
             boxes.append((ref, resolve_ref(page, snapshot, ref).bounding_box(timeout=300)))
-        except PlaywrightTimeout:
-            continue  # The control may have disappeared since the snapshot.
+        except (PlaywrightTimeout, LookupError):
+            continue  # The control or its frame may have disappeared since the snapshot.
     return save_png(png, output_path, boxes, offset)
 
 
@@ -65,6 +65,6 @@ async def async_capture_annotated_screenshot(page: Any, snapshot: SnapshotResult
     for ref in snapshot.refs:
         try:
             boxes.append((ref, await resolve_ref(page, snapshot, ref).bounding_box(timeout=300)))
-        except PlaywrightTimeout:
+        except (PlaywrightTimeout, LookupError):
             continue
     return save_png(png, output_path, boxes, offset)
